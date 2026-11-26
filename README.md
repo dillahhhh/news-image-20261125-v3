@@ -14,7 +14,7 @@ world map with a numbered pin for every story.
 
 - **China launches its first foreign astronaut** — Pakistan's
   Zeeshan Ali boards Tiangong aboard Shenzhou-24.
-- **At least 31 killed in a Cairo tanker fire** — a fuel tanker
+- **At least 31 killed in a Giza tanker fire** — a fuel tanker
   overturns and burns in Al Warraq, Giza, destroying 27 vehicles.
 - **Houthis claim a hit on the Ras Tanura refinery** in Saudi Arabia
   (reported as a claim, not a confirmed strike).
@@ -34,11 +34,11 @@ world map with a numbered pin for every story.
   $10bn Lukoil deal, and twenty more stories — from a Eurostar
   strike and a postponed Macy's parade to a leaked Russian death toll.
 
-A "DATE CHECK" strip at the foot of the page keeps four near-misses
-out of the story: the Riyadh tower hit and the Dow crossing 50,000
-both happened on 24 November, the Huawei verdict came late on
-24 November (reported on the 25th), and the Shell–PDVSA deal was
-signed on 24 November (announced on the 25th).
+Four near-misses were kept out of the story list: the Riyadh tower
+hit and the Dow crossing 50,000 both happened on 24 November, the
+Huawei verdict came late on 24 November (reported on the 25th), and
+the Shell–PDVSA deal was signed on 24 November (announced on the
+25th).
 
 Every story was checked against at least two independent sources
 before it made the page; the sources are listed in `stories.json`.

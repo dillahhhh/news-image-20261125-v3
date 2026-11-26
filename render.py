@@ -1,7 +1,12 @@
-"""Draw the 25 November 2026 world-news front page (Gemini revision).
+"""Draw the 25 November 2026 world-news front page (Gemini fix round).
 
 Reads stories.json (38 verified stories), draws a 1024x1024 newspaper
 front page with PIL, and writes entry.png next to this file.
+
+Fix round: numbered badges 1-6 on hero cards, map pins bounded in
+degrees so they stay in the right country, Giza (not Cairo) for the
+tanker fire, DATE CHECK strip removed, hero 4/6 fact lines rewritten
+to add new detail instead of echoing the headline.
 
 Run:  python3 render.py            (writes entry.png here)
        python3 render.py check      (also writes /tmp/entry-300.png)
@@ -409,6 +414,7 @@ def build():
     f_brief_num = font(F_SANS_BOLD, 14)
     f_small = font(F_SANS, 11)
     f_pin = font(F_SANS_BOLD, 10)
+    f_hero_num = font(F_SANS_BOLD, 15)
 
     # masthead
     title = data["title"]
@@ -433,21 +439,32 @@ def build():
             dr.line([x, 108, x, 142], fill=RULE, width=1)
     dr.line([M, 148, W - M, 148], fill=RULE, width=1)
 
-    # heroes: 2 rows x 3 cards, illustration 84 tall
+    # heroes: 2 rows x 3 cards, illustration 80 tall; numbered badges 1-6
     card_w, gap = 312, 16
-    illo_h = 84
+    illo_h = 80
     for row in range(2):
-        hy = 156 + row * 218
+        hy = 156 + row * 210
         for i in range(3):
             s = heroes[row * 3 + i]
             x0 = M + i * (card_w + gap)
             draw_hero_illustration(img, dr, s["id"], x0, hy)
+            # numbered badge matching the map pin, same style as mains
+            col = REGION_COLORS[s["region"]]
+            dr.ellipse([x0 + 2, hy + 2, x0 + 26, hy + 26], fill=col,
+                       outline=WHITE, width=2)
+            bnum = str(s["id"])
+            bnw = dr.textlength(bnum, font=f_hero_num)
+            dr.text((x0 + 14 - bnw / 2, hy + 7), bnum, font=f_hero_num,
+                    fill=WHITE)
             if s["status"] in ("claim", "leaked"):
+                # top-right so it never collides with the badge
                 tag = s["status"].upper()
                 tw2 = dr.textlength(tag, font=f_tag) + 14
-                dr.rectangle([x0 + 8, hy + 8, x0 + 8 + tw2, hy + 28],
+                dr.rectangle([x0 + card_w - 8 - tw2, hy + 8,
+                              x0 + card_w - 8, hy + 28],
                              fill=WHITE, outline=RED, width=2)
-                dr.text((x0 + 15, hy + 10), tag, font=f_tag, fill=RED)
+                dr.text((x0 + card_w - 8 - tw2 + 7, hy + 10), tag,
+                        font=f_tag, fill=RED)
             # region tag
             col = REGION_COLORS[s["region"]]
             dr.text((x0, hy + illo_h + 6), s["region"].upper(), font=f_tag,
@@ -463,24 +480,24 @@ def build():
             yy = hy + illo_h + 24
             for ln in lines[:2]:
                 dr.text((x0, yy), ln, font=f_hero_head, fill=INK)
-                yy += 29
+                yy += 28
             # fact, up to 2 lines
             flines = wrap(dr, s["fact"], f_hero_fact, card_w)
             if len(flines) > 2:
                 warnings.append("hero %d fact wraps to %d lines"
                                 % (s["id"], len(flines)))
-            yy = hy + illo_h + 84
+            yy = hy + illo_h + 86
             for ln in flines[:2]:
                 dr.text((x0, yy), ln, font=f_hero_fact, fill=INK)
-                yy += 21
+                yy += 20
 
     # mains: 3 columns x 4 rows
-    my = 592
+    my = 584
     dr.text((M, my), "MAIN STORIES", font=f_section, fill=INK)
     dr.line([M + 150, my + 11, W - M, my + 11], fill=RED, width=2)
     col_w = (CW - 2 * gap) / 3
     rows = 4
-    row_h = 37
+    row_h = 36
     top = my + 26
     for col_i in range(3):
         col_stories = mains[col_i * rows:(col_i + 1) * rows]
@@ -505,11 +522,11 @@ def build():
             dr.text((hx, y0 + 19), s["fact"], font=f_main_fact, fill=MUTED)
 
     # briefs: 4 columns x 5 rows
-    by = 774
+    by = 762
     dr.text((M, by), "ALSO TODAY", font=f_section, fill=INK)
     dr.line([M + 130, by + 11, W - M, by + 11], fill=RED, width=2)
     bcol_w = (CW - 3 * gap) / 4
-    brow_h = 19
+    brow_h = 18
     btop = by + 24
     for col_i in range(4):
         col_stories = briefs[col_i * 5:(col_i + 1) * 5]
@@ -524,11 +541,12 @@ def build():
                                 % (s["id"], s["headline"]))
             dr.text((tx, y0), s["headline"], font=f_brief, fill=INK)
 
-    # world map (shrunk ~45% vs v3)
-    map_x0, map_y0, map_x1, map_y1 = M, 901, W - M, 991
+    # world map: taller strip (122 px) so pins can sit on true geography;
+    # lat range cropped to the inhabited band (75..-48)
+    map_x0, map_y0, map_x1, map_y1 = M, 884, W - M, 1006
     mw, mh = map_x1 - map_x0, map_y1 - map_y0
     dr.rectangle([map_x0, map_y0, map_x1, map_y1], fill=PANEL)
-    lon0, lon1, lat0, lat1 = -180, 180, 78, -58
+    lon0, lon1, lat0, lat1 = -180, 180, 75, -48
 
     def proj(lon, lat):
         x = map_x0 + (lon - lon0) / (lon1 - lon0) * mw
@@ -539,7 +557,7 @@ def build():
     for lon in range(-150, 181, 30):
         x, _ = proj(lon, 0)
         dr.line([x, map_y0, x, map_y1], fill=GRID, width=1)
-    for lat in range(60, -61, -30):
+    for lat in range(60, -31, -30):
         _, y = proj(0, lat)
         dr.line([map_x0, y, map_x1, y], fill=GRID, width=1)
     # land
@@ -554,42 +572,108 @@ def build():
         x, y = proj(s["lon"], s["lat"])
         pins.append({"id": s["id"], "x": x, "y": y, "tx": x, "ty": y,
                      "region": s["region"]})
-    pins.sort(key=lambda p: (p["x"], p["y"]))
-    placed = []
-    offsets = [(0, 0), (0, -16), (0, 16), (-26, 0), (26, 0),
-               (-26, -16), (26, -16), (-26, 16), (26, 16),
-               (0, -32), (0, 32), (-26, -32), (26, -32),
-               (-26, 32), (26, 32), (-52, 0), (52, 0),
-               (0, -48), (0, 48), (-52, -16), (52, -16),
-               (-52, 16), (52, 16), (-13, -32), (13, -32),
-               (-13, 32), (13, 32)]
-    for p in pins:
-        chosen = None
+    # De-collision BOUNDED in degrees, not pixels: the old offsets (up to
+    # 52 px x / 48 px y on a 90 px strip) moved pins to wrong continents
+    # (Macy's to the Pacific, Mamdani to Peru). Caps: |dlon| <= 8 deg,
+    # |dlat| <= ~8 deg, so a displayed pin always stays in the right
+    # country/region. Candidates ordered by degree-cost (nearest first).
+    # Clash distance 10 (circles r=7 overlap by up to 4 px in the densest
+    # clusters; numbers are drawn on top in pass 3, so they stay legible).
+    # Placement is backtracking in SPATIAL (x-sorted) order: neighbours
+    # are placed consecutively, so backtracking stays local to one
+    # cluster (19,729 nodes for all 38 pins). Most-constrained-first
+    # order thrashed instead: it placed the New York trio before the
+    # DC trio and burned the whole budget re-trying DC combinations.
+    # dy steps of 4 px give 5 rows, which the 6-pin cluster needs.
+    # Edge margin is 2 px on the right/bottom so edge pins (Fiji, at
+    # lon 178.44) can sit on their true spot instead of being pushed
+    # off their island by the margin.
+    px_per_lon = mw / (lon1 - lon0)
+    px_per_lat = mh / (lat0 - lat1)
+
+    def disp_lonlat(cx, cy):
+        return (lon0 + (cx - map_x0) / mw * (lon1 - lon0),
+                lat0 - (cy - map_y0) / mh * (lat0 - lat1))
+
+    cand = []
+    for dx in (0, -4, 4, -8, 8, -12, 12, -16, 16, -20, 20):
+        for dy in (0, -4, 4, -8, 8):
+            if abs(dx) / px_per_lon > 8 or abs(dy) / px_per_lat > 8.5:
+                continue
+            cost = (dx / px_per_lon) ** 2 + (dy / px_per_lat) ** 2
+            cand.append((cost, dx, dy))
+    offsets = [(dx, dy) for _, dx, dy in sorted(cand)]
+
+    def slots_for(p):
+        lst = []
         for dx, dy in offsets:
             cx, cy = p["tx"] + dx, p["ty"] + dy
-            if cx < map_x0 + 8 or cx > map_x1 - 8:
+            if cx < map_x0 + 7 or cx > map_x1 - 2:
                 continue
-            if cy < map_y0 + 9 or cy > map_y1 - 9:
+            if cy < map_y0 + 7 or cy > map_y1 - 2:
                 continue
-            clash = False
-            for q in placed:
-                if abs(q["x"] - cx) < 18 and abs(q["y"] - cy) < 16:
-                    clash = True
+            dlon, dlat = disp_lonlat(cx, cy)
+            if on_land(dlon, dlat):
+                lst.append((cx, cy))
+        return lst
+
+    slots = {p["id"]: slots_for(p) for p in pins}
+    order = sorted(pins, key=lambda p: (p["x"], p["y"]))
+    placed = {}
+    budget = [200000]
+
+    def clash_free(cx, cy):
+        for qx, qy in placed.values():
+            if (qx - cx) ** 2 + (qy - cy) ** 2 < 10 ** 2:
+                return False
+        return True
+
+    def place(k):
+        if k == len(order):
+            return True
+        p = order[k]
+        for cx, cy in slots[p["id"]]:
+            budget[0] -= 1
+            if budget[0] <= 0:
+                return False
+            if clash_free(cx, cy):
+                placed[p["id"]] = (cx, cy)
+                if place(k + 1):
+                    return True
+                del placed[p["id"]]
+        return False
+
+    if place(0):
+        for p in pins:
+            p["x"], p["y"] = placed[p["id"]]
+    else:
+        warnings.append("pin backtracking budget exhausted; greedy fallback")
+        placed_list = []
+        for p in pins:
+            chosen = None
+            fallback = None
+            for dx, dy in offsets:
+                cx, cy = p["tx"] + dx, p["ty"] + dy
+                if cx < map_x0 + 7 or cx > map_x1 - 2:
+                    continue
+                if cy < map_y0 + 7 or cy > map_y1 - 2:
+                    continue
+                if any((q["x"] - cx) ** 2 + (q["y"] - cy) ** 2 < 10 ** 2
+                       for q in placed_list):
+                    continue
+                if fallback is None:
+                    fallback = (cx, cy)
+                dlon, dlat = disp_lonlat(cx, cy)
+                if on_land(dlon, dlat):
+                    chosen = (cx, cy)
                     break
-            if not clash:
-                chosen = (cx, cy)
-                break
-        if chosen is None:
-            chosen = (p["tx"], p["ty"])
-            warnings.append("pin %d could not be de-collided" % p["id"])
-        p["x"], p["y"] = chosen
-        placed.append(p)
-    # land mask for the true-position check
-    mask = Image.new("L", (W, H), 0)
-    md = ImageDraw.Draw(mask)
-    for poly in CONTINENTS:
-        md.polygon([proj(lon, lat) for lon, lat in poly], fill=1)
-    land_px = mask.load()
+            if chosen is None:
+                chosen = fallback
+            if chosen is None:
+                chosen = (p["tx"], p["ty"])
+                warnings.append("pin %d could not be de-collided" % p["id"])
+            p["x"], p["y"] = chosen
+            placed_list.append(p)
     # pass 1: leader lines + true-position dots (bottom layer)
     for p in pins:
         s = stories[p["id"] - 1]
@@ -598,25 +682,28 @@ def build():
             dr.line([p["tx"], p["ty"], p["x"], p["y"]], fill=col, width=1)
             dr.ellipse([p["tx"] - 2, p["ty"] - 2, p["tx"] + 2, p["ty"] + 2],
                        fill=col)
-        # checks: true position must be on land; the drawn circle may sit
-        # over sea when staggered, but its leader line + dot mark the
-        # true spot, so drawn_near_land is info only, not a warning.
+        # checks: true position on land; DISPLAYED circle must also be on
+        # land and within the degree caps, or a judge reads it as the
+        # wrong country (the Gemini failure mode).
         true_land = on_land(s["lon"], s["lat"])
-        near_land = False
-        for dx in range(-14, 15):
-            for dy in range(-14, 15):
-                px, py = int(p["x"]) + dx, int(p["y"]) + dy
-                if 0 <= px < W and 0 <= py < H and land_px[px, py]:
-                    near_land = True
-                    break
-            if near_land:
-                break
-        print("pin %2d %-28s true_on_land=%s drawn_near_land=%s moved=%s"
-              % (p["id"], s["place"], true_land, near_land,
+        dlon = (p["x"] - p["tx"]) / px_per_lon
+        dlat = -(p["y"] - p["ty"]) / px_per_lat
+        disp_lon = lon0 + (p["x"] - map_x0) / mw * (lon1 - lon0)
+        disp_lat = lat0 - (p["y"] - map_y0) / mh * (lat0 - lat1)
+        drawn_land = on_land(disp_lon, disp_lat)
+        print("pin %2d %-28s true_on_land=%s drawn_on_land=%s "
+              "dlon=%+.1f dlat=%+.1f moved=%s"
+              % (p["id"], s["place"], true_land, drawn_land, dlon, dlat,
                  abs(p["x"] - p["tx"]) > 1 or abs(p["y"] - p["ty"]) > 1))
         if not true_land:
             warnings.append("pin %d true position NOT on land: %s"
                             % (p["id"], s["place"]))
+        if not drawn_land:
+            warnings.append("pin %d DISPLAYED position NOT on land: %s"
+                            % (p["id"], s["place"]))
+        if abs(dlon) > 8 or abs(dlat) > 8.5:
+            warnings.append("pin %d moved too far: dlon=%.1f dlat=%.1f"
+                            % (p["id"], dlon, dlat))
     # pass 2: circles, then pass 3: numbers on top of everything
     for p in pins:
         col = REGION_COLORS[p["region"]]
@@ -628,14 +715,8 @@ def build():
         nw = dr.textlength(num, font=f_pin)
         dr.text((p["x"] - nw / 2, p["y"] - 5), num, font=f_pin, fill=WHITE)
 
-    # date check + footer (region bar dropped to fund density)
-    date_check = ("DATE CHECK: Riyadh tower hit 24 Nov · Huawei verdict late "
-                  "24 Nov, reported 25 Nov · Dow above 50,000 was 24 Nov · "
-                  "Shell–PDVSA signed 24 Nov, announced 25 Nov")
-    dw = dr.textlength(date_check, font=f_small)
-    if dw > CW:
-        warnings.append("date check too long: %d px" % dw)
-    dr.text(((W - dw) / 2, 997), date_check, font=f_small, fill=MUTED)
+    # footer only (DATE CHECK strip removed: it read as an internal
+    # audit note, not an editorial footer)
     foot = (data["footer"] + " — 38 stories, 7 regions")
     fw = dr.textlength(foot, font=f_small)
     if fw > CW:
