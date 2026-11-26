@@ -1,6 +1,6 @@
-"""Draw the 25 November 2026 world-news front page.
+"""Draw the 25 November 2026 world-news front page (Gemini revision).
 
-Reads stories.json (20 verified stories), draws a 1024x1024 newspaper
+Reads stories.json (38 verified stories), draws a 1024x1024 newspaper
 front page with PIL, and writes entry.png next to this file.
 
 Run:  python3 render.py            (writes entry.png here)
@@ -24,10 +24,10 @@ INK = (22, 21, 19)
 MUTED = (107, 101, 96)
 RED = (179, 39, 30)
 RULE = (216, 210, 196)
-PANEL = (237, 241, 244)
-LAND = (224, 216, 195)
-COAST = (183, 169, 140)
-GRID = (213, 221, 227)
+PANEL = (226, 236, 243)   # ocean: pale blue-grey, high contrast vs land
+LAND = (198, 180, 140)    # land: darker tan
+COAST = (122, 106, 72)
+GRID = (208, 218, 228)
 WHITE = (255, 255, 255)
 
 REGION_COLORS = {
@@ -158,9 +158,10 @@ AUSTRALIA = [(114, -22), (114, -30), (115, -33), (118, -35), (124, -33),
              (118, -20)]
 NEW_ZEALAND = [(167, -45), (170, -43), (173, -41), (175, -38), (177, -38),
                (175, -41), (172, -43), (168, -46)]
+FIJI = [(177.5, -16.5), (179.5, -16.5), (179.5, -18.5), (177.5, -18.5)]
 CONTINENTS = [NORTH_AMERICA, GREENLAND, SOUTH_AMERICA, AFRICA, EUROPE,
               UK, ASIA, JAPAN, INDONESIA, PHILIPPINES, AUSTRALIA,
-              NEW_ZEALAND]
+              NEW_ZEALAND, FIJI]
 
 
 def point_in_poly(x, y, poly):
@@ -181,7 +182,7 @@ def on_land(lon, lat):
     return any(point_in_poly(lon, lat, poly) for poly in CONTINENTS)
 
 
-# --- flat hero illustrations (panel 312 x 120) ---------------------------
+# --- flat hero illustrations (panel 312 x 120, resized to 312 x 84) -------
 def draw_rocket(img, dr, x0, y0):
     dr.rectangle([x0, y0, x0 + 312, y0 + 120], fill=(22, 39, 63))
     rng = random.Random(7)
@@ -278,13 +279,105 @@ def draw_refinery(dr, x0, y0):
                    fill=(40, 38, 36))
 
 
-def draw_hero_illustration(img, dr, story_id, x0, y0):
+def draw_merz(dr, x0, y0):
+    # Bundestag dome, dusk blue hall, podium with speaker
+    dr.rectangle([x0, y0, x0 + 312, y0 + 120], fill=(38, 52, 74))
+    # dome: big arc over the hall
+    dr.pieslice([x0 + 96, y0 + 6, x0 + 216, y0 + 126], 180, 360,
+                fill=(120, 160, 200))
+    for rx in range(116, 206, 18):
+        dr.line([x0 + rx, y0 + 34, x0 + rx, y0 + 66], fill=(38, 52, 74),
+                width=3)
+    dr.rectangle([x0 + 96, y0 + 66, x0 + 216, y0 + 100], fill=(90, 110, 140))
+    for cx in range(104, 212, 18):
+        dr.rectangle([x0 + cx, y0 + 72, x0 + cx + 8, y0 + 100],
+                     fill=(38, 52, 74))
+    # floor
+    dr.rectangle([x0, y0 + 100, x0 + 312, y0 + 120], fill=(24, 32, 48))
+    # podium + speaker silhouette, centre-left
+    dr.rectangle([x0 + 36, y0 + 78, x0 + 84, y0 + 100], fill=(22, 21, 19))
+    dr.ellipse([x0 + 52, y0 + 56, x0 + 68, y0 + 72], fill=(22, 21, 19))
+    dr.rectangle([x0 + 48, y0 + 70, x0 + 72, y0 + 80], fill=(22, 21, 19))
+    # microphone
+    dr.line([x0 + 78, y0 + 62, x0 + 88, y0 + 52], fill=(240, 234, 214), width=3)
+    dr.ellipse([x0 + 86, y0 + 48, x0 + 94, y0 + 56], fill=(240, 234, 214))
+    # German flag stripe at the bottom
+    dr.rectangle([x0, y0 + 112, x0 + 312, y0 + 115], fill=(22, 21, 19))
+    dr.rectangle([x0, y0 + 115, x0 + 312, y0 + 118], fill=(179, 39, 30))
+    dr.rectangle([x0, y0 + 118, x0 + 312, y0 + 120], fill=(242, 201, 76))
+
+
+def draw_cartagena(dr, x0, y0):
+    # supermarket facade with striped awning, police shield
+    dr.rectangle([x0, y0, x0 + 312, y0 + 120], fill=(238, 226, 200))
+    dr.ellipse([x0 + 258, y0 + 10, x0 + 288, y0 + 40], fill=(242, 201, 76))
+    # building block
+    dr.rectangle([x0 + 28, y0 + 30, x0 + 284, y0 + 100], fill=(214, 196, 160))
+    dr.rectangle([x0 + 28, y0 + 30, x0 + 284, y0 + 44], fill=(179, 39, 30))
+    # striped awning
+    for i in range(8):
+        col = (255, 255, 255) if i % 2 == 0 else (179, 39, 30)
+        ax = x0 + 36 + i * 30
+        dr.polygon([(ax, y0 + 52), (ax + 30, y0 + 52), (ax + 26, y0 + 70),
+                    (ax + 4, y0 + 70)], fill=col)
+    # door + windows
+    dr.rectangle([x0 + 138, y0 + 70, x0 + 174, y0 + 100], fill=(58, 65, 73))
+    dr.rectangle([x0 + 60, y0 + 74, x0 + 104, y0 + 96], fill=(120, 180, 210))
+    dr.rectangle([x0 + 208, y0 + 74, x0 + 252, y0 + 96], fill=(120, 180, 210))
+    # ground
+    dr.rectangle([x0, y0 + 100, x0 + 312, y0 + 120], fill=(120, 108, 88))
+    # police shield, top-left
+    dr.polygon([(x0 + 34, y0 + 8), (x0 + 58, y0 + 8), (x0 + 58, y0 + 22),
+                (x0 + 46, y0 + 32), (x0 + 34, y0 + 22)], fill=(46, 111, 142))
+    dr.ellipse([x0 + 41, y0 + 12, x0 + 51, y0 + 22], fill=(242, 201, 76))
+
+
+def draw_climate(dr, x0, y0):
+    # globe + rising thermometer, pale heat-haze sky
+    dr.rectangle([x0, y0, x0 + 312, y0 + 120], fill=(244, 232, 204))
+    dr.ellipse([x0 + 246, y0 + 10, x0 + 286, y0 + 50], fill=(242, 201, 76))
+    # globe, left
+    gx, gy, gr = x0 + 108, y0 + 60, 46
+    dr.ellipse([gx - gr, gy - gr, gx + gr, gy + gr], fill=(46, 111, 142))
+    dr.ellipse([gx - 30, gy - 34, gx - 2, gy - 8], fill=(91, 124, 58))
+    dr.ellipse([gx + 4, gy + 6, gx + 34, gy + 34], fill=(91, 124, 58))
+    dr.ellipse([gx - 12, gy - 6, gx + 12, gy + 14], fill=(91, 124, 58))
+    dr.arc([gx - gr, gy - gr, gx + gr, gy + gr], 200, 340,
+           fill=(120, 180, 210), width=3)
+    # thermometer, right
+    tx = x0 + 226
+    dr.rounded_rectangle([tx, y0 + 14, tx + 22, y0 + 92], radius=11,
+                         fill=WHITE, outline=(58, 65, 73), width=3)
+    dr.ellipse([tx - 8, y0 + 84, tx + 30, y0 + 112], fill=(179, 39, 30),
+               outline=(58, 65, 73), width=3)
+    dr.rectangle([tx + 6, y0 + 22, tx + 16, y0 + 92], fill=(179, 39, 30))
+    for my in (30, 48, 66):
+        dr.line([tx + 16, y0 + my, tx + 22, y0 + my], fill=(58, 65, 73),
+                width=2)
+    # heat waves
+    for wx in (150, 172, 194):
+        dr.arc([x0 + wx, y0 + 14, x0 + wx + 14, y0 + 44], 200, 340,
+               fill=(217, 60, 32), width=3)
+
+
+def draw_hero_illustration(img, dr, story_id, x0, y0, w=312, h=84):
+    """Draw the 312x120 illustration into a temp image, shrink to 312x84."""
+    tmp = Image.new("RGB", (312, 120), PAPER)
+    td = ImageDraw.Draw(tmp)
     if story_id == 1:
-        draw_rocket(img, dr, x0, y0)
+        draw_rocket(tmp, td, 0, 0)
     elif story_id == 2:
-        draw_tanker_fire(dr, x0, y0)
+        draw_tanker_fire(td, 0, 0)
+    elif story_id == 3:
+        draw_refinery(td, 0, 0)
+    elif story_id == 4:
+        draw_merz(td, 0, 0)
+    elif story_id == 5:
+        draw_cartagena(td, 0, 0)
     else:
-        draw_refinery(dr, x0, y0)
+        draw_climate(td, 0, 0)
+    small = tmp.resize((w, h), Image.LANCZOS)
+    img.paste(small, (x0, y0))
 
 
 # --- page ------------------------------------------------------------------
@@ -295,35 +388,35 @@ def build():
     heroes = [s for s in stories if s["tier"] == "hero"]
     mains = [s for s in stories if s["tier"] == "main"]
     briefs = [s for s in stories if s["tier"] == "brief"]
-    assert len(stories) == 20 and len(heroes) == 3
-    assert len(mains) == 11 and len(briefs) == 6
+    assert len(stories) == 38 and len(heroes) == 6
+    assert len(mains) == 12 and len(briefs) == 20
 
     img = Image.new("RGB", (W, H), PAPER)
     dr = ImageDraw.Draw(img)
     warnings = []
 
-    f_title = font(F_SERIF_BLACK, 56)
-    f_date = font(F_SANS_BOLD, 23)
-    f_stat_num = font(F_SERIF_BOLD, 32)
-    f_stat_lab = font(F_SANS_SEMI, 13)
+    f_title = font(F_SERIF_BLACK, 52)
+    f_date = font(F_SANS_BOLD, 21)
+    f_stat_num = font(F_SERIF_BOLD, 28)
+    f_stat_lab = font(F_SANS_SEMI, 12)
     f_section = font(F_SANS_BOLD, 18)
     f_hero_head = font(F_SERIF_BOLD, 25)
-    f_hero_fact = font(F_SANS, 15)
+    f_hero_fact = font(F_SANS, 17)
     f_tag = font(F_SANS_BOLD, 13)
-    f_main_head = font(F_SANS_BOLD, 19)
-    f_main_fact = font(F_SANS, 15)
-    f_brief = font(F_SANS, 16)
-    f_brief_num = font(F_SANS_BOLD, 16)
-    f_small = font(F_SANS, 13)
-    f_pin = font(F_SANS_BOLD, 12)
+    f_main_head = font(F_SANS_BOLD, 17)
+    f_main_fact = font(F_SANS, 16)
+    f_brief = font(F_SANS, 14)
+    f_brief_num = font(F_SANS_BOLD, 14)
+    f_small = font(F_SANS, 11)
+    f_pin = font(F_SANS_BOLD, 10)
 
     # masthead
     title = data["title"]
     tw = dr.textlength(title, font=f_title)
-    dr.text(((W - tw) / 2, 14), title, font=f_title, fill=INK)
-    draw_tracked(dr, W / 2, 82, data["day_label"], f_date, RED, tracking=2,
+    dr.text(((W - tw) / 2, 8), title, font=f_title, fill=INK)
+    draw_tracked(dr, W / 2, 68, data["day_label"], f_date, RED, tracking=2,
                  anchor="center")
-    dr.line([M, 108, W - M, 108], fill=RULE, width=1)
+    dr.line([M, 96, W - M, 96], fill=RULE, width=1)
 
     # stat strip
     stats = data["stat_strip"]
@@ -332,71 +425,76 @@ def build():
         cx = M + cell * i + cell / 2
         num = st["number"]
         nw = dr.textlength(num, font=f_stat_num)
-        dr.text((cx - nw / 2, 116), num, font=f_stat_num, fill=INK)
-        draw_tracked(dr, cx, 152, st["label"], f_stat_lab, MUTED, tracking=2,
+        dr.text((cx - nw / 2, 102), num, font=f_stat_num, fill=INK)
+        draw_tracked(dr, cx, 132, st["label"], f_stat_lab, MUTED, tracking=2,
                      anchor="center")
         if i:
             x = M + cell * i
-            dr.line([x, 122, x, 162], fill=RULE, width=1)
-    dr.line([M, 168, W - M, 168], fill=RULE, width=1)
+            dr.line([x, 108, x, 142], fill=RULE, width=1)
+    dr.line([M, 148, W - M, 148], fill=RULE, width=1)
 
-    # heroes
-    hy = 176
+    # heroes: 2 rows x 3 cards, illustration 84 tall
     card_w, gap = 312, 16
-    for i, s in enumerate(heroes):
-        x0 = M + i * (card_w + gap)
-        draw_hero_illustration(img, dr, s["id"], x0, hy)
-        if s["status"] in ("claim", "leaked"):
-            tag = s["status"].upper()
-            tw2 = dr.textlength(tag, font=f_tag) + 14
-            dr.rectangle([x0 + 8, hy + 8, x0 + 8 + tw2, hy + 28],
-                         fill=WHITE, outline=RED, width=2)
-            dr.text((x0 + 15, hy + 10), tag, font=f_tag, fill=RED)
-        # region tag
-        col = REGION_COLORS[s["region"]]
-        dr.text((x0, hy + 128), s["region"].upper(), font=f_tag, fill=col)
-        dr.text((x0 + dr.textlength(s["region"].upper(), font=f_tag) + 8,
-                 hy + 128), "· " + s["place"].upper(), font=f_tag, fill=MUTED)
-        # headline, up to 2 lines
-        lines = wrap(dr, s["headline"], f_hero_head, card_w)
-        if len(lines) > 2:
-            warnings.append("hero %d headline wraps to %d lines"
-                            % (s["id"], len(lines)))
-        yy = hy + 148
-        for ln in lines[:2]:
-            dr.text((x0, yy), ln, font=f_hero_head, fill=INK)
-            yy += 29
-        # fact, up to 2 lines
-        flines = wrap(dr, s["fact"], f_hero_fact, card_w)
-        if len(flines) > 2:
-            warnings.append("hero %d fact wraps to %d lines"
-                            % (s["id"], len(flines)))
-        yy = hy + 208
-        for ln in flines[:2]:
-            dr.text((x0, yy), ln, font=f_hero_fact, fill=INK)
-            yy += 19
+    illo_h = 84
+    for row in range(2):
+        hy = 156 + row * 218
+        for i in range(3):
+            s = heroes[row * 3 + i]
+            x0 = M + i * (card_w + gap)
+            draw_hero_illustration(img, dr, s["id"], x0, hy)
+            if s["status"] in ("claim", "leaked"):
+                tag = s["status"].upper()
+                tw2 = dr.textlength(tag, font=f_tag) + 14
+                dr.rectangle([x0 + 8, hy + 8, x0 + 8 + tw2, hy + 28],
+                             fill=WHITE, outline=RED, width=2)
+                dr.text((x0 + 15, hy + 10), tag, font=f_tag, fill=RED)
+            # region tag
+            col = REGION_COLORS[s["region"]]
+            dr.text((x0, hy + illo_h + 6), s["region"].upper(), font=f_tag,
+                    fill=col)
+            dr.text((x0 + dr.textlength(s["region"].upper(), font=f_tag) + 8,
+                     hy + illo_h + 6), "· " + s["place"].upper(), font=f_tag,
+                    fill=MUTED)
+            # headline, up to 2 lines
+            lines = wrap(dr, s["headline"], f_hero_head, card_w)
+            if len(lines) > 2:
+                warnings.append("hero %d headline wraps to %d lines"
+                                % (s["id"], len(lines)))
+            yy = hy + illo_h + 24
+            for ln in lines[:2]:
+                dr.text((x0, yy), ln, font=f_hero_head, fill=INK)
+                yy += 29
+            # fact, up to 2 lines
+            flines = wrap(dr, s["fact"], f_hero_fact, card_w)
+            if len(flines) > 2:
+                warnings.append("hero %d fact wraps to %d lines"
+                                % (s["id"], len(flines)))
+            yy = hy + illo_h + 84
+            for ln in flines[:2]:
+                dr.text((x0, yy), ln, font=f_hero_fact, fill=INK)
+                yy += 21
 
-    # mains
-    my = 416
+    # mains: 3 columns x 4 rows
+    my = 592
     dr.text((M, my), "MAIN STORIES", font=f_section, fill=INK)
     dr.line([M + 150, my + 11, W - M, my + 11], fill=RED, width=2)
-    col_w = (CW - gap) / 2
-    rows = 6
-    row_h = 42
+    col_w = (CW - 2 * gap) / 3
+    rows = 4
+    row_h = 37
     top = my + 26
-    for col_i in range(2):
+    for col_i in range(3):
         col_stories = mains[col_i * rows:(col_i + 1) * rows]
         x0 = M + col_i * (col_w + gap)
         for ri, s in enumerate(col_stories):
             y0 = top + ri * row_h
             col = REGION_COLORS[s["region"]]
-            dr.ellipse([x0, y0 + 1, x0 + 24, y0 + 25], fill=col)
+            dr.ellipse([x0, y0 + 1, x0 + 22, y0 + 23], fill=col)
             num = str(s["id"])
             nw = dr.textlength(num, font=f_brief_num)
-            dr.text((x0 + 12 - nw / 2, y0 + 4), num, font=f_brief_num,
+            dr.text((x0 + 11 - nw / 2, y0 + 4), num, font=f_brief_num,
                     fill=WHITE)
-            hx = x0 + 32
-            hw = col_w - 32
+            hx = x0 + 30
+            hw = col_w - 30
             if dr.textlength(s["headline"], font=f_main_head) > hw:
                 warnings.append("main %d headline too long: %r"
                                 % (s["id"], s["headline"]))
@@ -404,29 +502,30 @@ def build():
             if dr.textlength(s["fact"], font=f_main_fact) > hw:
                 warnings.append("main %d fact too long: %r"
                                 % (s["id"], s["fact"]))
-            dr.text((hx, y0 + 22), s["fact"], font=f_main_fact, fill=MUTED)
+            dr.text((hx, y0 + 19), s["fact"], font=f_main_fact, fill=MUTED)
 
-    # briefs
-    by = 700
+    # briefs: 4 columns x 5 rows
+    by = 774
     dr.text((M, by), "ALSO TODAY", font=f_section, fill=INK)
     dr.line([M + 130, by + 11, W - M, by + 11], fill=RED, width=2)
+    bcol_w = (CW - 3 * gap) / 4
+    brow_h = 19
     btop = by + 24
-    brow_h = 20
-    for col_i in range(2):
-        col_stories = briefs[col_i * 3:(col_i + 1) * 3]
-        x0 = M + col_i * (col_w + gap)
+    for col_i in range(4):
+        col_stories = briefs[col_i * 5:(col_i + 1) * 5]
+        x0 = M + col_i * (bcol_w + gap)
         for ri, s in enumerate(col_stories):
             y0 = btop + ri * brow_h
             col = REGION_COLORS[s["region"]]
             dr.text((x0, y0), str(s["id"]) + ".", font=f_brief_num, fill=col)
             tx = x0 + 26
-            if dr.textlength(s["headline"], font=f_brief) > col_w - 26:
+            if dr.textlength(s["headline"], font=f_brief) > bcol_w - 26:
                 warnings.append("brief %d headline too long: %r"
                                 % (s["id"], s["headline"]))
             dr.text((tx, y0), s["headline"], font=f_brief, fill=INK)
 
-    # world map
-    map_x0, map_y0, map_x1, map_y1 = M, 786, W - M, 950
+    # world map (shrunk ~45% vs v3)
+    map_x0, map_y0, map_x1, map_y1 = M, 901, W - M, 991
     mw, mh = map_x1 - map_x0, map_y1 - map_y0
     dr.rectangle([map_x0, map_y0, map_x1, map_y1], fill=PANEL)
     lon0, lon1, lat0, lat1 = -180, 180, 78, -58
@@ -447,20 +546,45 @@ def build():
     for poly in CONTINENTS:
         pts = [proj(lon, lat) for lon, lat in poly]
         dr.polygon(pts, fill=LAND, outline=COAST)
-    draw_tracked(dr, map_x0 + 8, map_y0 + 6, "WHERE IT HAPPENED",
+    draw_tracked(dr, map_x0 + 8, map_y0 + 5, "WHERE IT HAPPENED",
                  f_tag, MUTED, tracking=2)
-    # pins: true positions, then de-collision (min horizontal gap 20)
+    # pins: true positions, then 2D de-collision (offsets in x and y)
     pins = []
     for s in stories:
         x, y = proj(s["lon"], s["lat"])
         pins.append({"id": s["id"], "x": x, "y": y, "tx": x, "ty": y,
                      "region": s["region"]})
-    pins.sort(key=lambda p: p["x"])
-    for i in range(1, len(pins)):
-        prev = pins[i - 1]
-        if pins[i]["x"] - prev["x"] < 24 and abs(pins[i]["y"] - prev["y"]) < 22:
-            pins[i]["x"] = prev["x"] + 24
-    # land mask for the drawn-position check
+    pins.sort(key=lambda p: (p["x"], p["y"]))
+    placed = []
+    offsets = [(0, 0), (0, -16), (0, 16), (-26, 0), (26, 0),
+               (-26, -16), (26, -16), (-26, 16), (26, 16),
+               (0, -32), (0, 32), (-26, -32), (26, -32),
+               (-26, 32), (26, 32), (-52, 0), (52, 0),
+               (0, -48), (0, 48), (-52, -16), (52, -16),
+               (-52, 16), (52, 16), (-13, -32), (13, -32),
+               (-13, 32), (13, 32)]
+    for p in pins:
+        chosen = None
+        for dx, dy in offsets:
+            cx, cy = p["tx"] + dx, p["ty"] + dy
+            if cx < map_x0 + 8 or cx > map_x1 - 8:
+                continue
+            if cy < map_y0 + 9 or cy > map_y1 - 9:
+                continue
+            clash = False
+            for q in placed:
+                if abs(q["x"] - cx) < 18 and abs(q["y"] - cy) < 16:
+                    clash = True
+                    break
+            if not clash:
+                chosen = (cx, cy)
+                break
+        if chosen is None:
+            chosen = (p["tx"], p["ty"])
+            warnings.append("pin %d could not be de-collided" % p["id"])
+        p["x"], p["y"] = chosen
+        placed.append(p)
+    # land mask for the true-position check
     mask = Image.new("L", (W, H), 0)
     md = ImageDraw.Draw(mask)
     for poly in CONTINENTS:
@@ -474,11 +598,13 @@ def build():
             dr.line([p["tx"], p["ty"], p["x"], p["y"]], fill=col, width=1)
             dr.ellipse([p["tx"] - 2, p["ty"] - 2, p["tx"] + 2, p["ty"] + 2],
                        fill=col)
-        # checks
+        # checks: true position must be on land; the drawn circle may sit
+        # over sea when staggered, but its leader line + dot mark the
+        # true spot, so drawn_near_land is info only, not a warning.
         true_land = on_land(s["lon"], s["lat"])
         near_land = False
-        for dx in range(-12, 13):
-            for dy in range(-12, 13):
+        for dx in range(-14, 15):
+            for dy in range(-14, 15):
                 px, py = int(p["x"]) + dx, int(p["y"]) + dy
                 if 0 <= px < W and 0 <= py < H and land_px[px, py]:
                     near_land = True
@@ -487,61 +613,34 @@ def build():
                 break
         print("pin %2d %-28s true_on_land=%s drawn_near_land=%s moved=%s"
               % (p["id"], s["place"], true_land, near_land,
-                 abs(p["x"] - p["tx"]) > 1))
+                 abs(p["x"] - p["tx"]) > 1 or abs(p["y"] - p["ty"]) > 1))
         if not true_land:
             warnings.append("pin %d true position NOT on land: %s"
-                            % (p["id"], s["place"]))
-        if not near_land:
-            warnings.append("pin %d drawn position NOT near land: %s"
                             % (p["id"], s["place"]))
     # pass 2: circles, then pass 3: numbers on top of everything
     for p in pins:
         col = REGION_COLORS[p["region"]]
-        r = 8
+        r = 7
         dr.ellipse([p["x"] - r, p["y"] - r, p["x"] + r, p["y"] + r],
                    fill=col, outline=WHITE, width=2)
     for p in pins:
         num = str(p["id"])
         nw = dr.textlength(num, font=f_pin)
-        dr.text((p["x"] - nw / 2, p["y"] - 6), num, font=f_pin, fill=WHITE)
+        dr.text((p["x"] - nw / 2, p["y"] - 5), num, font=f_pin, fill=WHITE)
 
-    # region bar
-    counts = {}
-    for s in stories:
-        counts[s["region"]] = counts.get(s["region"], 0) + 1
-    order = ["Asia", "Middle East", "Africa", "Europe", "North America",
-             "South America", "Pacific"]
-    short = {"Asia": "ASIA", "Middle East": "MIDEAST", "Africa": "AFRICA",
-             "Europe": "EUROPE", "North America": "N. AMERICA",
-             "South America": "S. AM", "Pacific": "PACIFIC"}
-    f_tag_small = font(F_SANS_BOLD, 11)
-    bx, byy = M, 956
-    total = len(stories)
-    for reg in order:
-        wseg = CW * counts[reg] / total
-        col = REGION_COLORS[reg]
-        dr.rectangle([bx, byy, bx + wseg, byy + 18], fill=col)
-        label = "%s %d" % (short[reg], counts[reg])
-        fnt, ly = f_tag, byy + 2
-        lw = dr.textlength(label, font=fnt)
-        if lw + 8 > wseg:
-            # narrow segment: smaller type, shorter name
-            label = "%s %d" % ({"Pacific": "PAC."}.get(reg, short[reg]),
-                               counts[reg])
-            fnt, ly = f_tag_small, byy + 3
-            lw = dr.textlength(label, font=fnt)
-        if lw + 6 <= wseg:
-            dr.text((bx + (wseg - lw) / 2, ly), label, font=fnt, fill=WHITE)
-        bx += wseg
-
-    # date check + footer
-    date_check = ("DATE CHECK: Riyadh tower hit 24 Nov - Huawei verdict late "
-                  "24 Nov, reported 25 Nov - Dow above 50,000 was 24 Nov")
+    # date check + footer (region bar dropped to fund density)
+    date_check = ("DATE CHECK: Riyadh tower hit 24 Nov · Huawei verdict late "
+                  "24 Nov, reported 25 Nov · Dow above 50,000 was 24 Nov · "
+                  "Shell–PDVSA signed 24 Nov, announced 25 Nov")
     dw = dr.textlength(date_check, font=f_small)
-    dr.text(((W - dw) / 2, 980), date_check, font=f_small, fill=MUTED)
-    foot = (data["footer"] + " - 20 stories, 7 regions")
+    if dw > CW:
+        warnings.append("date check too long: %d px" % dw)
+    dr.text(((W - dw) / 2, 997), date_check, font=f_small, fill=MUTED)
+    foot = (data["footer"] + " — 38 stories, 7 regions")
     fw = dr.textlength(foot, font=f_small)
-    dr.text(((W - fw) / 2, 998), foot, font=f_small, fill=MUTED)
+    if fw > CW:
+        warnings.append("footer too long: %d px" % fw)
+    dr.text(((W - fw) / 2, 1010), foot, font=f_small, fill=MUTED)
 
     out = os.path.join(HERE, "entry.png")
     img.save(out, optimize=True)
